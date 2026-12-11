@@ -1,0 +1,353 @@
+import { useRef, useState } from "react";
+import "./styles.css";
+
+const CHOICES = {
+  rock: {
+    label: "Rock",
+    emoji: "🪨",
+    beats: "scissors",
+    bg: "linear-gradient(135deg, #94a3b8 0%, #475569 100%)"
+  },
+  paper: {
+    label: "Paper",
+    emoji: "📄",
+    beats: "rock",
+    bg: "linear-gradient(135deg, #38bdf8 0%, #818cf8 100%)"
+  },
+  scissors: {
+    label: "Scissors",
+    emoji: "✂️",
+    beats: "paper",
+    bg: "linear-gradient(135deg, #f472b6 0%, #fb7185 100%)"
+  }
+};
+
+const TARGET_WINS = 3;
+
+// Confetti pieces (match win celebration)
+const CONFETTI = Array.from({ length: 80 }, (_, i) => ({
+  left: Math.random() * 100,
+  delay: Math.random() * 1.5,
+  duration: 2.5 + Math.random() * 2,
+  color: ["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"][i % 5]
+}));
+
+// ---------- Sound effects (mp3 file thevai illa) ----------
+
+// Kai thattal (applause) sound
+const playApplause = (ctx, start, duration) => {
+  const length = Math.floor(ctx.sampleRate * 0.04);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+  }
+
+  for (let i = 0; i < duration * 70; i++) {
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    const offset = Math.random() * duration;
+
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.frequency.value = 900 + Math.random() * 1600;
+    gain.gain.value = 0.8 * (1 - offset / duration);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start(ctx.currentTime + start + offset);
+  }
+};
+
+// Parrot "kreee" sound (oru squawk)
+const playSquawk = (ctx, start, fromFreq, toFreq, duration) => {
+  const t = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const wobble = ctx.createOscillator();
+  const wobbleGain = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(fromFreq, t);
+  osc.frequency.exponentialRampToValueAtTime(toFreq, t + duration * 0.4);
+  osc.frequency.exponentialRampToValueAtTime(fromFreq * 0.9, t + duration);
+
+  // Parrot oda karakara effect
+  wobble.frequency.value = 55;
+  wobbleGain.gain.value = 220;
+  wobble.connect(wobbleGain);
+  wobbleGain.connect(osc.frequency);
+
+  filter.type = "bandpass";
+  filter.frequency.value = 2400;
+  filter.Q.value = 1.5;
+
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(t);
+  wobble.start(t);
+  osc.stop(t + duration);
+  wobble.stop(t + duration);
+};
+
+// Parrot pesura maari voice
+const parrotTalk = (text) => {
+  if (!("speechSynthesis" in window)) return;
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.lang = "en-US";
+  voice.pitch = 2; // romba high pitch
+  voice.rate = 1.3;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(voice);
+};
+
+// Round win: parrot sound + clap
+const playRoundWin = (ctx) => {
+  playSquawk(ctx, 0, 1400, 2600, 0.25);
+  playSquawk(ctx, 0.3, 1700, 3000, 0.3);
+  playApplause(ctx, 0.5, 1.2);
+};
+
+// Match win: neraya parrot sound + clap + parrot voice
+const playMatchWin = (ctx) => {
+  [0, 0.3, 0.6, 1].forEach((start, i) => {
+    playSquawk(ctx, start, 1400 + i * 150, 2800 + i * 150, 0.28);
+  });
+  playApplause(ctx, 0.6, 3.5);
+  parrotTalk("Super! Super! You win! You win!");
+};
+
+export default function App() {
+  const [userChoice, setUserChoice] = useState(null);
+  const [botChoice, setBotChoice] = useState(null);
+  const [scores, setScores] = useState({ user: 0, bot: 0 });
+  const [roundMessage, setRoundMessage] = useState("First to 3 wins takes the match!");
+  const audioRef = useRef(null);
+
+  // Browser rule: button click pannum bodhu dhaan audio start aagum
+  const getAudio = () => {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioRef.current) audioRef.current = new AudioCtx();
+    if (audioRef.current.state === "suspended") audioRef.current.resume();
+    return audioRef.current;
+  };
+
+  // Check if either player reached 3 wins
+  const matchWinner =
+    scores.user === TARGET_WINS
+      ? "🎉 You Won the Match!"
+      : scores.bot === TARGET_WINS
+      ? "🤖 Bot Won the Match!"
+      : null;
+
+  const userWonMatch = scores.user === TARGET_WINS;
+
+  // Dynamic background based on your last choice
+  const currentBg = userChoice
+    ? CHOICES[userChoice].bg
+    : "linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)";
+
+  const handlePlay = (choiceKey) => {
+    if (matchWinner) return;
+
+    const keys = Object.keys(CHOICES);
+    const randomBotKey = keys[Math.floor(Math.random() * keys.length)];
+
+    setUserChoice(choiceKey);
+    setBotChoice(randomBotKey);
+
+    if (choiceKey === randomBotKey) {
+      setRoundMessage("It's a tie!");
+    } else if (CHOICES[choiceKey].beats === randomBotKey) {
+      setScores((prev) => ({ ...prev, user: prev.user + 1 }));
+      setRoundMessage("You win this round! 👏");
+
+      const ctx = getAudio();
+      if (ctx) {
+        if (scores.user + 1 === TARGET_WINS) {
+          playMatchWin(ctx);
+        } else {
+          playRoundWin(ctx);
+        }
+      }
+    } else {
+      setScores((prev) => ({ ...prev, bot: prev.bot + 1 }));
+      setRoundMessage("Bot wins this round!");
+    }
+  };
+
+  const resetGame = () => {
+    // Celebration sound ahh stop pannum
+    if (audioRef.current) {
+      audioRef.current.close();
+      audioRef.current = null;
+    }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+    setUserChoice(null);
+    setBotChoice(null);
+    setScores({ user: 0, bot: 0 });
+    setRoundMessage("First to 3 wins takes the match!");
+  };
+
+  return (
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: currentBg,
+        fontFamily: "sans-serif",
+        padding: "1.5rem",
+        transition: "background 0.35s ease"
+      }}
+    >
+      {/* Confetti Celebration */}
+      {userWonMatch && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            overflow: "hidden",
+            pointerEvents: "none",
+            zIndex: 10
+          }}
+        >
+          <style>{`
+            @keyframes confettiFall {
+              from { transform: translateY(0) rotate(0deg); }
+              to { transform: translateY(110vh) rotate(720deg); }
+            }
+          `}</style>
+          {CONFETTI.map((piece, i) => (
+            <span
+              key={i}
+              style={{
+                position: "absolute",
+                top: "-20px",
+                left: `${piece.left}%`,
+                width: "8px",
+                height: "14px",
+                backgroundColor: piece.color,
+                animation: `confettiFall ${piece.duration}s linear ${piece.delay}s infinite`
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      <div
+        style={{
+          background: "rgba(255, 255, 255, 0.92)",
+          borderRadius: "20px",
+          padding: "2rem",
+          maxWidth: "380px",
+          width: "100%",
+          textAlign: "center",
+          boxShadow: "0 16px 40px rgba(0, 0, 0, 0.18)"
+        }}
+      >
+        {/* Scoreboard */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-around",
+            background: "#f1f5f9",
+            padding: "0.75rem",
+            borderRadius: "12px",
+            marginBottom: "1.25rem",
+            fontWeight: "bold",
+            color: "#1e293b"
+          }}
+        >
+          <span>You: {scores.user}</span>
+          <span>Bot: {scores.bot}</span>
+        </div>
+
+        {/* Battle Display */}
+        <div
+          style={{
+            fontSize: "2.75rem",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "1rem",
+            margin: "0.5rem 0"
+          }}
+        >
+          <span>{userChoice ? CHOICES[userChoice].emoji : "❓"}</span>
+          <span style={{ fontSize: "1rem", color: "#94a3b8", fontWeight: "bold" }}>
+            VS
+          </span>
+          <span>{botChoice ? CHOICES[botChoice].emoji : "🤖"}</span>
+        </div>
+
+        {/* Status / Winner Message */}
+        <h2 style={{ margin: "0.5rem 0", color: "#1e293b" }}>
+          {matchWinner || roundMessage}
+        </h2>
+
+        {userWonMatch && (
+          <p style={{ color: "#16a34a", fontWeight: "bold" }}>
+            🏆 Super! Neenga champion! 👏👏
+          </p>
+        )}
+
+        <p style={{ color: "#475569", marginBottom: "1.5rem", fontSize: "0.95rem" }}>
+          {userChoice
+            ? `You picked ${CHOICES[userChoice].label} • Bot picked ${CHOICES[botChoice].label}`
+            : "Choose your move below to start"}
+        </p>
+
+        {/* Action Buttons or Play Again */}
+        {matchWinner ? (
+          <button
+            onClick={resetGame}
+            style={{
+              padding: "0.65rem 1.4rem",
+              borderRadius: "999px",
+              border: "none",
+              cursor: "pointer",
+              fontWeight: "bold",
+              color: "#fff",
+              backgroundColor: "#0f172a"
+            }}
+          >
+            Play Again
+          </button>
+        ) : (
+          <div style={{ display: "flex", gap: "0.5rem", justifyContent: "center" }}>
+            {Object.keys(CHOICES).map((key) => (
+              <button
+                key={key}
+                onClick={() => handlePlay(key)}
+                style={{
+                  padding: "0.55rem 0.9rem",
+                  borderRadius: "999px",
+                  border: "none",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                  color: "#fff",
+                  backgroundColor: userChoice === key ? "#0f172a" : "#64748b",
+                  transition: "background-color 0.2s ease"
+                }}
+              >
+                {CHOICES[key].emoji} {CHOICES[key].label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
