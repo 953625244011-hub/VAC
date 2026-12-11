@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Registration Form</title>
+</head>
+
+<body bgcolor="#EAF0F8">
+
+<center>
+    <h1>CREATE YOUR ACCOUNT</h1>
+    <p>Join us and start your journey!</p>
+
+    <form>
+        <fieldset>
+            <legend><h2>Personal Details</h2></legend>
+
+            <label>Full Name:</label><br>
+            <input type="text" placeholder="Enter your name"
+                   required minlength="3"><br><br>
+
+            <label>Email:</label><br>
+            <input type="email" placeholder="Enter email"
+                   required><br><br>
+
+            <label>Phone Number:</label><br>
+            <input type="tel" placeholder="Enter phone number"
+                   pattern="[0-9]{10}" required><br><br>
+
+            <label>Date of Birth:</label><br>
+            <input type="date" required><br><br>
+
+            <label>Gender:</label><br>
+            <input type="radio" name="gender" value="Female">
+            Female
+            <input type="radio" name="gender" value="Male">
+            Male
+            <input type="radio" name="gender" value="Other">
+            Other
+            <br><br>
+
+            <label>Address:</label><br>
+            <textarea rows="4" cols="30"
+            placeholder="Enter your address"></textarea>
+        </fieldset>
+
+        <br>
+
+        <fieldset>
+            <legend><h2>Course Details</h2></legend>
+
+            <label>Select Course:</label><br>
+            <select required>
+                <option value="">Choose a course</option>
+                <option>Web Development</option>
+                <option>UI/UX Design</option>
+                <option>Programming</option>
+                <option>Full Stack Development</option>
+            </select>
+
+            <br><br>
+
+            <label>Technical Skills:</label><br>
+            <input type="checkbox" name="skill" value="HTML"> HTML
+            <input type="checkbox" name="skill" value="CSS"> CSS
+            <input type="checkbox" name="skill" value="JavaScript">
+            JavaScript
+            <input type="checkbox" name="skill" value="C"> C
+            <input type="checkbox" name="skill" value="C++"> C++
+            <br><br>
+
+            <label>Upload Profile Photo:</label><br>
+            <input type="file" accept="image/*">
+        </fieldset>
+
+        <br>
+
+        <fieldset>
+            <legend><h2>Account Details</h2></legend>
+
+            <label>Create Password:</label><br>
+            <input type="password" minlength="8"
+                   placeholder="Minimum 8 characters" required>
+            <br><br>
+
+            <label>Confirm Password:</label><br>
+            <input type="password" minlength="8"
+                   placeholder="Re-enter password" required>
+            <br><br>
+        </fieldset>
+
+        <br>
+
+        <input type="checkbox" required>
+        I agree to the Terms and Conditions.
+
+        <br><br>
+
+        <input type="submit" value="Register Now">
+        <input type="reset" value="Clear Form">
+
+    </form>
+
+    <p>Already have an account? Login here.</p>
+
+    <hr>
+    <p>Created by B.DEEKSHANA | 2026</p>
+
+</center>
+
+</body>
+</html>

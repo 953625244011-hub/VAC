@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+
+  <header class="header">
+    <div class="logo">
+      <span class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+      <div>
+        <h1>EduTrack</h1>
+        <small>Student Management System</small>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="exportBtn" class="icon-btn" title="Export CSV"><i class="fa-solid fa-file-csv"></i></button>
+      <button id="backupBtn" class="icon-btn" title="Download backup"><i class="fa-solid fa-download"></i></button>
+      <button id="restoreBtn" class="icon-btn" title="Restore backup"><i class="fa-solid fa-upload"></i></button>
+      <input type="file" id="restoreFile" accept=".json" hidden>
+      <button id="themeBtn" class="icon-btn" title="Dark mode"><i class="fa-solid fa-moon"></i></button>
+      <button id="openModalBtn" class="btn primary"><i class="fa-solid fa-plus"></i> Add Student</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="stats">
+      <div class="stat glass">
+        <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+        <div><h2 id="totalCount">0</h2><p>Total Students</p></div>
+      </div>
+      <div class="stat glass">
+        <div class="stat-icon green"><i class="fa-solid fa-book-open"></i></div>
+        <div><h2 id="courseCount">0</h2><p>Courses</p></div>
+      </div>
+      <div class="stat glass">
+        <div class="stat-icon orange"><i class="fa-solid fa-chart-line"></i></div>
+        <div><h2 id="avgMarks">0%</h2><p>Average Marks</p></div>
+      </div>
+      <div class="stat glass">
+        <div class="stat-icon pink"><i class="fa-solid fa-calendar-check"></i></div>
+        <div><h2 id="presentToday">0</h2><p>Present Today</p></div>
+      </div>
+    </section>
+
+    <section class="insights">
+      <div class="glass panel">
+        <h3><i class="fa-solid fa-chart-column"></i> Students per Course</h3>
+        <div id="chart" class="chart"></div>
+      </div>
+      <div class="glass panel topper">
+        <h3><i class="fa-solid fa-trophy"></i> Top Performer</h3>
+        <div id="topper" class="topper-body"></div>
+      </div>
+    </section>
+
+    <section class="toolbar glass">
+      <div class="input-box search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="search" placeholder="Search name, roll, course, email...">
+      </div>
+      <div class="input-box">
+        <i class="fa-solid fa-filter"></i>
+        <select id="courseFilter"><option value="all">All courses</option></select>
+      </div>
+      <div class="input-box">
+        <i class="fa-solid fa-arrow-down-wide-short"></i>
+        <select id="sort">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="az">Name A to Z</option>
+          <option value="za">Name Z to A</option>
+          <option value="marksHigh">Marks: high to low</option>
+          <option value="marksLow">Marks: low to high</option>
+          <option value="attendance">Best attendance</option>
+        </select>
+      </div>
+      <div class="view-toggle">
+        <button id="gridBtn" class="active" title="Grid view"><i class="fa-solid fa-table-cells-large"></i></button>
+        <button id="listBtn" title="List view"><i class="fa-solid fa-list"></i></button>
+      </div>
+    </section>
+
+    <p id="resultInfo" class="result-info"></p>
+    <section id="list" class="list grid"></section>
+  </main>
+
+  <!-- Add / Edit modal -->
+  <div id="modal" class="modal-overlay hidden">
+    <div class="modal glass">
+      <div class="modal-head">
+        <h3 id="modalTitle"><i class="fa-solid fa-user-plus"></i> Add New Student</h3>
+        <button id="closeModalBtn" class="close-btn"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Full name *</label>
+          <div class="input-box"><i class="fa-solid fa-user"></i><input type="text" id="name" placeholder="e.g. Ravi Kumar"></div>
+        </div>
+        <div class="field">
+          <label>Roll number *</label>
+          <div class="input-box"><i class="fa-solid fa-id-card"></i><input type="text" id="roll" placeholder="e.g. 21BCA001"></div>
+        </div>
+        <div class="field">
+          <label>Course *</label>
+          <div class="input-box"><i class="fa-solid fa-book"></i><input type="text" id="course" placeholder="e.g. BCA"></div>
+        </div>
+        <div class="field">
+          <label>Marks (0 to 100) *</label>
+          <div class="input-box"><i class="fa-solid fa-star"></i><input type="number" id="marks" min="0" max="100" placeholder="e.g. 85"></div>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <div class="input-box"><i class="fa-solid fa-envelope"></i><input type="email" id="email" placeholder="name@example.com"></div>
+        </div>
+        <div class="field">
+          <label>Phone</label>
+          <div class="input-box"><i class="fa-solid fa-phone"></i><input type="tel" id="phone" placeholder="10 digit number"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="saveBtn" class="btn primary"><i class="fa-solid fa-check"></i> <span id="saveBtnText">Add Student</span></button>
+        <button id="cancelBtn" class="btn secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <footer class="footer">
+    Made with <i class="fa-solid fa-heart"></i> using HTML, CSS and JavaScript
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
